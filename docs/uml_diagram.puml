@@ -1,0 +1,68 @@
+@startuml Marketplace Search Architecture
+
+!define RECTANGLE class
+
+skinparam componentStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam component {
+    BackgroundColor #E8F4FD
+    BorderColor #1976D2
+    FontColor #333333
+}
+
+package "API Layer" {
+    [FastAPI Application] as API
+    [Rate Limit Middleware] as RateLimiter
+    [Search Router] as SearchRouter
+}
+
+package "Service Layer" {
+    [Search Service] as SearchService
+    [Ranking Service] as RankingService
+}
+
+package "Data Layer" {
+    [SQLAlchemy ORM] as ORM
+    database "SQLite Database" as DB
+    [Merchant Model] as MerchantModel
+}
+
+package "Schemas" {
+    [Pydantic Models] as Schemas
+    note right of Schemas
+        - SearchParams
+        - SearchResponse
+        - MerchantResponse
+        - RankedMerchant
+    end note
+}
+
+' Relationships
+API --> RateLimiter : uses
+API --> SearchRouter : includes
+SearchRouter --> SearchService : calls
+SearchRouter --> Schemas : validates
+SearchService --> RankingService : applies ranking
+SearchService --> ORM : queries
+ORM --> MerchantModel : maps
+ORM --> DB : connects
+
+' Ranking detail
+note bottom of RankingService
+    **Ranking Signals:**
+    - Text match (0.35)
+    - Category match (0.20)
+    - Popularity (0.25)
+    - Financing (0.10)
+    - Price range (0.10)
+end note
+
+' API Endpoints
+note left of SearchRouter
+    **Endpoints:**
+    GET /api/v1/search
+    GET /api/v1/merchant/{id}
+    GET /health
+end note
+
+@enduml

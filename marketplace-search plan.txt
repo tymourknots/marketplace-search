@@ -1,0 +1,178 @@
+│ Plan to implement                                                                                                                              │
+│                                                                                                                                                │
+│ Marketplace Search + Ranking Service - Implementation Plan                                                                                     │
+│                                                                                                                                                │
+│ Project Overview                                                                                                                               │
+│                                                                                                                                                │
+│ A Python backend service that powers merchant discovery by searching, filtering, and ranking merchants based on user intent and multiple       │
+│ business signals.                                                                                                                              │
+│                                                                                                                                                │
+│ Project Structure                                                                                                                              │
+│                                                                                                                                                │
+│ marketplace-search/                                                                                                                            │
+│ ├── app/                                                                                                                                       │
+│ │   ├── __init__.py                                                                                                                            │
+│ │   ├── main.py              # FastAPI app entry point                                                                                         │
+│ │   ├── config.py            # Configuration settings                                                                                          │
+│ │   ├── database.py          # SQLAlchemy setup                                                                                                │
+│ │   ├── models/                                                                                                                                │
+│ │   │   ├── __init__.py                                                                                                                        │
+│ │   │   └── merchant.py      # Merchant SQLAlchemy model                                                                                       │
+│ │   ├── schemas/                                                                                                                               │
+│ │   │   ├── __init__.py                                                                                                                        │
+│ │   │   └── merchant.py      # Pydantic schemas                                                                                                │
+│ │   ├── routers/                                                                                                                               │
+│ │   │   ├── __init__.py                                                                                                                        │
+│ │   │   └── search.py        # Search and merchant endpoints                                                                                   │
+│ │   ├── services/                                                                                                                              │
+│ │   │   ├── __init__.py                                                                                                                        │
+│ │   │   ├── search.py        # Search service logic                                                                                            │
+│ │   │   └── ranking.py       # Ranking module (the heart)                                                                                      │
+│ │   └── middleware/                                                                                                                            │
+│ │       ├── __init__.py                                                                                                                        │
+│ │       └── rate_limit.py    # Rate limiting middleware                                                                                        │
+│ ├── scripts/                                                                                                                                   │
+│ │   └── seed_data.py         # Seed ~30 merchants                                                                                              │
+│ ├── tests/                                                                                                                                     │
+│ │   ├── __init__.py                                                                                                                            │
+│ │   ├── conftest.py          # pytest fixtures                                                                                                 │
+│ │   ├── test_search.py       # Search endpoint tests                                                                                           │
+│ │   ├── test_ranking.py      # Ranking logic tests                                                                                             │
+│ │   └── test_merchant.py     # Merchant endpoint tests                                                                                         │
+│ ├── docs/                                                                                                                                      │
+│ │   └── uml_diagram.puml     # PlantUML diagram                                                                                                │
+│ ├── Dockerfile                                                                                                                                 │
+│ ├── docker-compose.yml                                                                                                                         │
+│ ├── .github/                                                                                                                                   │
+│ │   └── workflows/                                                                                                                             │
+│ │       └── ci.yml           # GitHub Actions CI                                                                                               │
+│ ├── requirements.txt                                                                                                                           │
+│ ├── pyproject.toml                                                                                                                             │
+│ └── README.md                                                                                                                                  │
+│                                                                                                                                                │
+│ Implementation Steps                                                                                                                           │
+│                                                                                                                                                │
+│ Step 1: Project Setup                                                                                                                          │
+│                                                                                                                                                │
+│ - Create project structure                                                                                                                     │
+│ - requirements.txt with: fastapi, uvicorn, sqlalchemy, pydantic, pytest, httpx                                                                 │
+│ - pyproject.toml for Python config                                                                                                             │
+│ - app/config.py for settings                                                                                                                   │
+│                                                                                                                                                │
+│ Step 2: Database & Models                                                                                                                      │
+│                                                                                                                                                │
+│ - app/database.py: SQLAlchemy engine, session, Base                                                                                            │
+│ - app/models/merchant.py: Merchant model with fields:                                                                                          │
+│   - id, name, category, min_price, max_price                                                                                                   │
+│   - popularity_score, financing_available, created_at                                                                                          │
+│                                                                                                                                                │
+│ Step 3: Pydantic Schemas                                                                                                                       │
+│                                                                                                                                                │
+│ - app/schemas/merchant.py:                                                                                                                     │
+│   - MerchantBase, MerchantCreate, MerchantResponse                                                                                             │
+│   - SearchParams, SearchResponse                                                                                                               │
+│                                                                                                                                                │
+│ Step 4: Ranking Module (Core Logic)                                                                                                            │
+│                                                                                                                                                │
+│ - app/services/ranking.py:                                                                                                                     │
+│   - RankingService class with configurable weights                                                                                             │
+│   - Scoring signals:                                                                                                                           │
+│       i. Text match score (query vs name) - fuzzy matching                                                                                     │
+│     ii. Category match bonus                                                                                                                   │
+│     iii. Popularity weight (normalized)                                                                                                        │
+│     iv. Financing availability boost                                                                                                           │
+│     v. Price range compatibility                                                                                                               │
+│   - calculate_score() returns weighted sum                                                                                                     │
+│   - Designed for extensibility (easy to add new signals)                                                                                       │
+│                                                                                                                                                │
+│ Step 5: Search Service                                                                                                                         │
+│                                                                                                                                                │
+│ - app/services/search.py:                                                                                                                      │
+│   - Query database with filters                                                                                                                │
+│   - Apply ranking to results                                                                                                                   │
+│   - Return sorted list                                                                                                                         │
+│                                                                                                                                                │
+│ Step 6: API Endpoints                                                                                                                          │
+│                                                                                                                                                │
+│ - app/routers/search.py:                                                                                                                       │
+│   - GET /api/v1/search - Search with filters                                                                                                   │
+│   - GET /api/v1/merchant/{id} - Merchant details                                                                                               │
+│ - app/main.py: FastAPI app with routers, middleware                                                                                            │
+│                                                                                                                                                │
+│ Step 7: Rate Limiting Middleware                                                                                                               │
+│                                                                                                                                                │
+│ - app/middleware/rate_limit.py:                                                                                                                │
+│   - Simple in-memory rate limiter                                                                                                              │
+│   - Configurable requests per minute                                                                                                           │
+│                                                                                                                                                │
+│ Step 8: Seed Data                                                                                                                              │
+│                                                                                                                                                │
+│ - scripts/seed_data.py:                                                                                                                        │
+│   - 30 realistic merchants across categories                                                                                                   │
+│   - Categories: Electronics, Fashion, Home, Sports, Beauty, etc.                                                                               │
+│   - Varied popularity scores, price ranges, financing options                                                                                  │
+│                                                                                                                                                │
+│ Step 9: Tests                                                                                                                                  │
+│                                                                                                                                                │
+│ - tests/conftest.py: Test DB, client fixtures                                                                                                  │
+│ - tests/test_ranking.py: Unit tests for ranking logic                                                                                          │
+│ - tests/test_search.py: Integration tests for search endpoint                                                                                  │
+│ - tests/test_merchant.py: Merchant detail endpoint tests                                                                                       │
+│                                                                                                                                                │
+│ Step 10: Docker                                                                                                                                │
+│                                                                                                                                                │
+│ - Dockerfile: Python 3.11, copy app, install deps, run uvicorn                                                                                 │
+│ - docker-compose.yml: Service definition with port mapping                                                                                     │
+│                                                                                                                                                │
+│ Step 11: CI Pipeline                                                                                                                           │
+│                                                                                                                                                │
+│ - .github/workflows/ci.yml:                                                                                                                    │
+│   - Trigger on PR                                                                                                                              │
+│   - Run pytest                                                                                                                                 │
+│   - Build Docker image                                                                                                                         │
+│                                                                                                                                                │
+│ Step 12: UML Diagram                                                                                                                           │
+│                                                                                                                                                │
+│ - docs/uml_diagram.puml: PlantUML component diagram showing:                                                                                   │
+│   - API layer                                                                                                                                  │
+│   - Service layer (Search, Ranking)                                                                                                            │
+│   - Data layer                                                                                                                                 │
+│   - Relationships between components                                                                                                           │
+│                                                                                                                                                │
+│ Step 13: README                                                                                                                                │
+│                                                                                                                                                │
+│ Sections:                                                                                                                                      │
+│ 1. Problem Statement                                                                                                                           │
+│ 2. API Design                                                                                                                                  │
+│ 3. Ranking Approach                                                                                                                            │
+│ 4. Tradeoffs Made                                                                                                                              │
+│ 5. How Claude Code Was Used                                                                                                                    │
+│ 6. How This Maps to Marketplace Discovery                                                                                                      │
+│                                                                                                                                                │
+│ Ranking Logic Detail                                                                                                                           │
+│                                                                                                                                                │
+│ score = (                                                                                                                                      │
+│     text_match_weight * text_match_score +                                                                                                     │
+│     category_match_weight * category_bonus +                                                                                                   │
+│     popularity_weight * normalized_popularity +                                                                                                │
+│     financing_weight * financing_boost +                                                                                                       │
+│     price_weight * price_compatibility                                                                                                         │
+│ )                                                                                                                                              │
+│                                                                                                                                                │
+│ Default weights (tunable):                                                                                                                     │
+│ - text_match: 0.35                                                                                                                             │
+│ - category_match: 0.20                                                                                                                         │
+│ - popularity: 0.25                                                                                                                             │
+│ - financing: 0.10                                                                                                                              │
+│ - price_range: 0.10                                                                                                                            │
+│                                                                                                                                                │
+│ Verification                                                                                                                                   │
+│                                                                                                                                                │
+│ 1. Run tests: pytest tests/ -v                                                                                                                 │
+│ 2. Start server: uvicorn app.main:app --reload                                                                                                 │
+│ 3. Test endpoints:                                                                                                                             │
+│   - curl "http://localhost:8000/api/v1/search?query=electronics"                                                                               │
+│   - curl "http://localhost:8000/api/v1/merchant/1"                                                                                             │
+│ 4. Build Docker: docker build -t marketplace-search .                                                                                          │
+│ 5. Run container: docker-compose up                                                                                                            │
+╰─────────────────────────────────────────────────
